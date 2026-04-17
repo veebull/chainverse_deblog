@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChainVerse — Энциклопедия блокчейнов</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050810;--bg2:#090d1a;--surface:#111927;--surface2:#172033;--border:#1a2640;--accent:#00d4ff;--accent2:#7c3aed;--accent3:#10b981;--accent4:#f59e0b;--text:#e2e8f0;--text2:#94a3b8;--text3:#475569;--danger:#ef4444;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--accent2);border-radius:3px}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+#app{display:flex;min-height:100vh;position:relative;z-index:1;}
+#sidebar{width:264px;min-width:264px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden;z-index:100;}
+.sidebar-header{padding:18px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.logo{font-family:'Orbitron',monospace;font-size:19px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;}
+.logo-sub{font-size:9px;color:var(--text3);letter-spacing:3px;text-transform:uppercase;margin-top:2px;font-family:'Space Mono',monospace;}
+.lang-switch{display:flex;gap:4px;margin-top:9px;}
+.lang-btn{padding:3px 9px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:10px;font-family:'Space Mono',monospace;transition:all .2s;}
+.lang-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700;}
+.nav-scroll{overflow-y:auto;flex:1;padding-bottom:10px;}
+.nav-title{font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text3);padding:10px 16px 3px;font-family:'Space Mono',monospace;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 16px;cursor:pointer;transition:all .2s;border-left:2px solid transparent;font-size:13px;color:var(--text2);}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.025);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,212,255,.06);}
+.nav-icon{font-size:14px;width:17px;text-align:center;}.nav-badge{margin-left:auto;background:var(--accent2);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;font-family:'Space Mono',monospace;}
+.chain-search-wrap{padding:9px 10px 4px;}.chain-search{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+.chain-search:focus{border-color:var(--accent);}.chain-search::placeholder{color:var(--text3);}
+.chain-list{padding:2px 7px 4px;}.chain-list-item{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;cursor:pointer;transition:all .2s;font-size:12px;color:var(--text2);}
+.chain-list-item:hover{background:var(--surface);color:var(--accent);}.chain-list-item.active{background:rgba(0,212,255,.1);color:var(--accent);}
+.chain-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+#main{flex:1;overflow-y:auto;min-width:0;}
+.topbar{background:rgba(5,8,16,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 26px;height:54px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+.topbar-title{font-family:'Space Mono',monospace;font-size:12px;color:var(--text2);}.topbar-title span{color:var(--accent);}
+.topbar-stats{margin-left:auto;display:flex;gap:18px;}.tstat{text-align:right;}
+.tstat-num{font-family:'Orbitron',monospace;font-size:13px;color:var(--accent3);font-weight:700;}.tstat-label{font-size:9px;color:var(--text3);}
+.sidebar-toggle{display:none;width:34px;height:34px;background:var(--surface);border:1px solid var(--border);border-radius:6px;align-items:center;justify-content:center;cursor:pointer;font-size:15px;flex-shrink:0;}
+.page{display:none;}.page.active{display:block;}
+.hero{text-align:center;padding:44px 24px 28px;}
+.hero-badge{display:inline-block;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.25);color:var(--accent);font-size:10px;letter-spacing:3px;padding:4px 13px;border-radius:20px;text-transform:uppercase;font-family:'Space Mono',monospace;margin-bottom:18px;}
+.hero h1{font-family:'Orbitron',monospace;font-size:clamp(22px,3.2vw,42px);font-weight:900;line-height:1.15;margin-bottom:14px;background:linear-gradient(135deg,#fff 20%,var(--accent) 60%,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{font-size:14px;color:var(--text2);max-width:520px;margin:0 auto 28px;line-height:1.7;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 24px 28px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:18px;text-align:center;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--sg);}
+.big-num{font-family:'Orbitron',monospace;font-size:30px;font-weight:900;background:var(--sg);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.sc-label{font-size:10px;color:var(--text2);margin-top:3px;}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 24px 28px;}
+.feat-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:20px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.feat-card::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at top left,var(--fg) 0%,transparent 60%);opacity:0;transition:opacity .3s;}
+.feat-card:hover{border-color:var(--fc);transform:translateY(-3px);}.feat-card:hover::after{opacity:1;}
+.feat-icon{font-size:26px;margin-bottom:10px;}.feat-title{font-size:15px;font-weight:700;margin-bottom:6px;color:var(--fc);}
+.feat-desc{font-size:12px;color:var(--text2);line-height:1.6;}.feat-arr{margin-top:12px;color:var(--fc);font-size:15px;}
+.pg{padding:22px 26px;}.page-header{margin-bottom:20px;}
+.page-header h2{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:5px;}
+.page-header p{color:var(--text2);font-size:13px;}
+.search-bar{display:flex;gap:9px;margin-bottom:16px;align-items:center;}
+.search-input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+.search-input:focus{border-color:var(--accent);}.search-input::placeholder{color:var(--text3);}
+.sort-select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:12px;outline:none;cursor:pointer;}
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:13px;border-bottom:1px solid var(--border);}
+.filter-btn{padding:5px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s;}
+.filter-btn:hover{border-color:var(--accent);color:var(--accent);}.filter-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700;}
+.chains-count{font-size:11px;color:var(--text3);margin-bottom:12px;font-family:'Space Mono',monospace;}
+.chains-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.chain-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;}
+.chain-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--cc);}
+.chain-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 8px 26px rgba(0,0,0,.35);}
+.chain-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.chain-logo{width:38px;height:38px;border-radius:9px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:19px;border:2px solid var(--cc);flex-shrink:0;}
+.chain-name{font-size:15px;font-weight:700;}.chain-ticker{font-family:'Space Mono',monospace;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
+.chain-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px;}.tag{font-size:9px;padding:2px 6px;border-radius:3px;font-family:'Space Mono',monospace;font-weight:700;}
+.chain-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px;}.chain-stats{display:flex;gap:14px;}
+.cstat-val{font-family:'Space Mono',monospace;font-size:11px;color:var(--text);}.cstat-key{font-size:9px;color:var(--text3);text-transform:uppercase;}
+.detail-pg{padding:22px 26px;max-width:840px;}
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--text2);cursor:pointer;font-size:11px;margin-bottom:16px;padding:6px 12px;border-radius:6px;background:var(--surface);border:1px solid var(--border);transition:all .2s;font-family:'Space Mono',monospace;}
+.back-btn:hover{color:var(--accent);border-color:var(--accent);}
+.chain-dh{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden;}
+.chain-dh::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--cc);}
+.chain-dt{display:flex;align-items:center;gap:16px;margin-bottom:16px;}
+.chain-big-logo{width:60px;height:60px;border-radius:13px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:30px;border:2px solid var(--cc);}
+.cdn{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;}.cdt{color:var(--text3);font-size:12px;font-family:'Space Mono',monospace;}
+.cdd{font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:16px;}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:9px;}
+.info-item{background:var(--surface2);border-radius:8px;padding:11px 13px;}
+.info-item .k{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;font-family:'Space Mono',monospace;}
+.info-item .v{font-size:13px;color:var(--text);font-weight:600;}
+.det-sec{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:12px;}
+.det-sec h3{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:2px;margin-bottom:13px;display:flex;align-items:center;gap:6px;}
+.det-sec p{color:var(--text2);line-height:1.8;font-size:13px;margin-bottom:9px;}.det-sec p:last-child{margin-bottom:0;}
+.code-block{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:13px;font-family:'Space Mono',monospace;font-size:11px;color:var(--accent3);overflow-x:auto;margin-top:9px;line-height:1.7;}
+.ck{color:var(--text3);}.kw{color:var(--accent2);}.st{color:var(--accent4);}
+.compare-wrap{overflow-x:auto;margin-bottom:12px;}
+.comp-table{width:100%;border-collapse:collapse;font-size:12px;}
+.comp-table th{background:var(--surface2);padding:9px 13px;text-align:left;font-family:'Space Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--text2);border-bottom:2px solid var(--border);}
+.comp-table td{padding:11px 13px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+.comp-table tr:hover td{background:rgba(255,255,255,.02);color:var(--text);}
+.cn{font-weight:700;color:var(--text);}.tdg{color:var(--accent3)!important;}.tdw{color:var(--accent4)!important;}.tdb{color:var(--danger)!important;}
+.tdbadge{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;}
+.tabs{display:flex;gap:3px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+.tab{padding:9px 16px;cursor:pointer;font-size:10px;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:1px;}
+.tab:hover{color:var(--text);}.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-content{display:none;}.tab-content.active{display:block;}
+.warn-box{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:12px 15px;margin:11px 0;font-size:12px;color:var(--accent4);line-height:1.7;}
+.tip-box{background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.2);border-radius:8px;padding:12px 15px;margin:11px 0;font-size:12px;color:var(--accent);line-height:1.7;}
+.danger-box{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:12px 15px;margin:7px 0;font-size:12px;color:var(--danger);line-height:1.7;}
+.guide-steps{margin-top:4px;}.guide-step{display:flex;gap:14px;margin-bottom:18px;}
+.step-num{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:11px;font-weight:900;color:#fff;flex-shrink:0;margin-top:3px;}
+.step-content h4{font-size:13px;font-weight:700;margin-bottom:5px;}.step-content p{font-size:12px;color:var(--text2);line-height:1.7;}
+.articles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;}
+.art-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all .2s;}
+.art-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+.art-tag{font-size:9px;padding:2px 8px;border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;margin-bottom:9px;display:inline-block;}
+.art-title{font-size:15px;font-weight:700;margin-bottom:7px;line-height:1.4;}.art-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px;}
+.art-meta{font-size:10px;color:var(--text3);font-family:'Space Mono',monospace;}
+.security-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px;}
+.sec-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center;transition:all .2s;}
+.sec-card:hover{border-color:var(--accent3);}.sec-icon{font-size:28px;margin-bottom:11px;}
+.sec-title{font-size:13px;font-weight:700;margin-bottom:6px;color:var(--accent3);}.sec-desc{font-size:11px;color:var(--text2);line-height:1.6;}
+.proto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;}
+.proto-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.proto-title{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);font-weight:700;margin-bottom:7px;}
+.proto-chains{font-size:10px;color:var(--text3);margin-bottom:9px;font-family:'Space Mono',monospace;}
+.proto-desc{font-size:12px;color:var(--text2);line-height:1.65;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}.form-group{margin-bottom:12px;}
+.form-group label{display:block;font-size:9px;color:var(--text2);margin-bottom:4px;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:1px;}
+.form-input,.form-select,.form-textarea{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);}.form-textarea{min-height:80px;resize:vertical;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:8px;padding:11px 22px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px);}
+.notif{position:fixed;bottom:22px;right:22px;background:var(--surface);border:1px solid var(--accent3);border-radius:9px;padding:12px 18px;color:var(--text);font-size:12px;z-index:999;transform:translateY(100px);opacity:0;transition:all .4s;}
+.notif.show{transform:translateY(0);opacity:1;}
+.prog-wrap{margin-bottom:7px;}.prog-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px;}
+.prog-bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+@media(max-width:768px){#sidebar{position:fixed;left:-264px;top:0;height:100vh;z-index:200;transition:left .3s;}#sidebar.open{left:0;}.sidebar-toggle{display:flex;}.pg,.detail-pg{padding:14px;}.hero{padding:28px 14px 18px;}.stats-grid,.features-grid{margin:0 14px 18px;}.topbar-stats{display:none;}.form-grid{grid-template-columns:1fr;}.topbar{padding:0 14px;}}
+</style>
+</head>
+<body>
+<div id="app">
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">ChainVerse</div>
+    <div class="logo-sub" data-t="encyclopedia">Encyclopedia</div>
+    <div class="lang-switch">
+      <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+  <div class="nav-scroll">
+    <div class="nav-title" data-t="nav_s1">Навигация</div>
+    <div class="nav-item active" onclick="nav('home')" id="ni-home"><span class="nav-icon">🏠</span><span data-t="nav_home">Главная</span></div>
+    <div class="nav-item" onclick="nav('chains')" id="ni-chains"><span class="nav-icon">🔗</span><span data-t="nav_chains">Все блокчейны</span><span class="nav-badge" id="nb">0</span></div>
+    <div class="nav-item" onclick="nav('compare')" id="ni-compare"><span class="nav-icon">⚖️</span><span data-t="nav_compare">Сравнение</span></div>
+    <div class="nav-item" onclick="nav('articles')" id="ni-articles"><span class="nav-icon">📰</span><span data-t="nav_articles">Статьи</span></div>
+    <div class="nav-title" data-t="nav_s2">Гайды</div>
+    <div class="nav-item" onclick="nav('token')" id="ni-token"><span class="nav-icon">🪙</span><span data-t="nav_token">Создать токен</span></div>
+    <div class="nav-item" onclick="nav('register')" id="ni-register"><span class="nav-icon">📝</span><span data-t="nav_register">Регистрация</span></div>
+    <div class="nav-item" onclick="nav('security')" id="ni-security"><span class="nav-icon">🔐</span><span data-t="nav_security">Безопасность</span></div>
+    <div class="nav-title" data-t="nav_s3">Технологии</div>
+    <div class="nav-item" onclick="nav('protocols')" id="ni-protocols"><span class="nav-icon">⚙️</span><span data-t="nav_protocols">Протоколы</span></div>
+    <div class="nav-item" onclick="nav('languages')" id="ni-languages"><span class="nav-icon">💻</span><span data-t="nav_languages">Языки</span></div>
+    <div class="nav-item" onclick="nav('add')" id="ni-add"><span class="nav-icon">➕</span><span data-t="nav_add">Добавить</span></div>
+    <div class="chain-search-wrap">
+      <input class="chain-search" type="text" placeholder="Найти блокчейн..." oninput="filterSidebar(this.value)">
+    </div>
+    <div class="chain-list" id="sidebar-list"></div>
+  </div>
+</nav>
+<div id="main">
+  <div class="topbar">
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="topbar-title"><span data-t="app_name">ChainVerse</span> / <span id="ptitle" data-t="nav_home">Главная</span></div>
+    <div class="topbar-stats">
+      <div class="tstat"><div class="tstat-num" id="ts-chains">0</div><div class="tstat-label" data-t="stat_chains">блокчейнов</div></div>
+      <div class="tstat"><div class="tstat-num">12</div><div class="tstat-label" data-t="stat_articles">статей</div></div>
+    </div>
+  </div>
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-badge" data-t="hero_badge">🌐 Энциклопедия блокчейнов</div>
+      <h1 data-t="hero_h1">Все блокчейны<br>в одном месте</h1>
+      <p data-t="hero_p">Доступным языком о технологиях блокчейн. Сравнение сетей, технические детали, гайды по токенам и безопасности.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card" style="--sg:linear-gradient(135deg,#00d4ff,#7c3aed)"><div class="big-num" id="hcn">0</div><div class="sc-label" data-t="stat_chains">Блокчейнов</div></div>
+      <div class="stat-card" style="--sg:linear-gradient(135deg,#10b981,#00d4ff)"><div class="big-num">500+</div><div class="sc-label" data-t="stat_slots">Мест для сетей</div></div>
+      <div class="stat-card" style="--sg:linear-gradient(135deg,#f59e0b,#ef4444)"><div class="big-num">12</div><div class="sc-label" data-t="stat_articles">Статей</div></div>
+      <div class="stat-card" style="--sg:linear-gradient(135deg,#7c3aed,#ec4899)"><div class="big-num">6</div><div class="sc-label" data-t="stat_guides">Гайдов</div></div>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card" style="--fc:#00d4ff;--fg:rgba(0,212,255,.08)" onclick="nav('chains')"><div class="feat-icon">🔗</div><div class="feat-title" data-t="f_chains">База блокчейнов</div><div class="feat-desc" data-t="f_chains_d">Bitcoin, Ethereum, Solana и десятки других сетей с полной технической информацией.</div><div class="feat-arr">→</div></div>
+      <div class="feat-card" style="--fc:#7c3aed;--fg:rgba(124,58,237,.08)" onclick="nav('compare')"><div class="feat-icon">⚖️</div><div class="feat-title" data-t="f_compare">Сравнительный анализ</div><div class="feat-desc" data-t="f_compare_d">Сравнивайте TPS, комиссии, консенсус и другие параметры разных сетей.</div><div class="feat-arr">→</div></div>
+      <div class="feat-card" style="--fc:#10b981;--fg:rgba(16,185,129,.08)" onclick="nav('security')"><div class="feat-icon">🔐</div><div class="feat-title" data-t="f_security">Безопасность</div><div class="feat-desc" data-t="f_security_d">Как защитить активы, избежать скамов и правильно хранить крипту.</div><div class="feat-arr">→</div></div>
+      <div class="feat-card" style="--fc:#f59e0b;--fg:rgba(245,158,11,.08)" onclick="nav('token')"><div class="feat-icon">🪙</div><div class="feat-title" data-t="f_token">Создать токен</div><div class="feat-desc" data-t="f_token_d">Пошаговые гайды по созданию токенов на EVM, Solana, TON.</div><div class="feat-arr">→</div></div>
+      <div class="feat-card" style="--fc:#ec4899;--fg:rgba(236,72,153,.08)" onclick="nav('protocols')"><div class="feat-icon">⚙️</div><div class="feat-title" data-t="f_protocols">Протоколы</div><div class="feat-desc" data-t="f_protocols_d">PoW, PoS, DPoS, PoH, BFT — все консенсус-механизмы.</div><div class="feat-arr">→</div></div>
+      <div class="feat-card" style="--fc:#00d4ff;--fg:rgba(0,212,255,.08)" onclick="nav('languages')"><div class="feat-icon">💻</div><div class="feat-title" data-t="f_langs">Языки разработки</div><div class="feat-desc" data-t="f_langs_d">Solidity, Rust, Move, Vyper — языки для смарт-контрактов.</div><div class="feat-arr">→</div></div>
+    </div>
+  </div>
+  <div class="page" id="page-chains"><div class="pg">
+    <div class="page-header"><h2 data-t="nav_chains">Все блокчейны</h2><p data-t="chains_sub">Полная база данных блокчейн-сетей</p></div>
+    <div class="search-bar"><input class="search-input" type="text" placeholder="Поиск..." oninput="filterChains(this.value)" id="csearch"><select class="sort-select" onchange="sortChains(this.value)"><option value="name" data-t="sort_name">По названию</option><option value="tps" data-t="sort_tps">По TPS</option><option value="year" data-t="sort_year">По году</option></select></div>
+    <div class="filter-bar"><button class="filter-btn active" onclick="filterCat('all',this)" data-t="filter_all">Все</button><button class="filter-btn" onclick="filterCat('l1',this)">Layer 1</button><button class="filter-btn" onclick="filterCat('l2',this)">Layer 2</button><button class="filter-btn" onclick="filterCat('evm',this)">EVM</button><button class="filter-btn" onclick="filterCat('defi',this)">DeFi</button><button class="filter-btn" onclick="filterCat('privacy',this)">Privacy</button><button class="filter-btn" onclick="filterCat('gaming',this)">Gaming</button><button class="filter-btn" onclick="filterCat('nft',this)">NFT</button></div>
+    <div class="chains-count" id="chains-count"></div>
+    <div class="chains-grid" id="chains-grid"></div>
+  </div></div>
+  <div class="page" id="page-detail"><div class="detail-pg"><div class="back-btn" onclick="nav('chains')">← <span data-t="back_list">Назад к списку</span></div><div id="detail-content"></div></div></div>
+  <div class="page" id="page-compare"><div class="pg">
+    <div class="page-header"><h2 data-t="nav_compare">Сравнительный анализ</h2><p data-t="compare_sub">Сравните ключевые параметры блокчейн-сетей</p></div>
+    <div class="tabs"><div class="tab active" onclick="compTab('general',this)" data-t="tab_general">Общие</div><div class="tab" onclick="compTab('tech',this)" data-t="tab_tech">Технические</div><div class="tab" onclick="compTab('fees',this)" data-t="tab_fees">Комиссии</div><div class="tab" onclick="compTab('eco',this)" data-t="tab_eco">Экосистема</div></div>
+    <div id="compare-content"></div>
+  </div></div>
+  <div class="page" id="page-articles"><div class="pg"><div class="page-header"><h2 data-t="nav_articles">Статьи</h2><p data-t="articles_sub">Доступным языком о блокчейне</p></div><div class="articles-grid" id="articles-grid"></div></div></div>
+  <div class="page" id="page-token"><div class="pg"><div class="page-header"><h2 data-t="nav_token">Как создать токен</h2><p data-t="token_sub">Пошаговые гайды</p></div><div class="tabs"><div class="tab active" onclick="tokTab('evm',this)">EVM / Ethereum</div><div class="tab" onclick="tokTab('solana',this)">Solana</div><div class="tab" onclick="tokTab('ton',this)">TON</div><div class="tab" onclick="tokTab('bsc',this)">BNB Chain</div></div><div id="token-content"></div></div></div>
+  <div class="page" id="page-register"><div class="pg"><div class="page-header"><h2 data-t="nav_register">Как зарегистрироваться</h2><p data-t="register_sub">Кошельки, биржи и Web3</p></div><div class="tabs"><div class="tab active" onclick="regTab('wallet',this)" data-t="tab_wallet">Кошельки</div><div class="tab" onclick="regTab('exchange',this)" data-t="tab_exchange">Биржи</div><div class="tab" onclick="regTab('defi',this)">DeFi / Web3</div></div><div id="register-content"></div></div></div>
+  <div class="page" id="page-security"><div class="pg"><div class="page-header"><h2 data-t="nav_security">Безопасность</h2><p data-t="security_sub">Защита активов</p></div><div id="security-content"></div></div></div>
+  <div class="page" id="page-protocols"><div class="pg"><div class="page-header"><h2 data-t="nav_protocols">Протоколы консенсуса</h2><p data-t="protocols_sub">Механизмы согласия</p></div><div id="protocols-content"></div></div></div>
+  <div class="page" id="page-languages"><div class="pg"><div class="page-header"><h2 data-t="nav_languages">Языки программирования</h2><p data-t="languages_sub">Для смарт-контрактов</p></div><div id="languages-content"></div></div></div>
+  <div class="page" id="page-add"><div class="pg"><div class="page-header"><h2 data-t="nav_add">Добавить блокчейн</h2><p data-t="add_sub">Добавьте информацию о новой сети</p></div>
+    <div class="det-sec" style="max-width:660px;"><h3>📋 <span data-t="form_title">Форма добавления</span></h3>
+      <div class="form-grid">
+        <div class="form-group"><label data-t="f_name">Название сети</label><input class="form-input" id="fn" type="text" placeholder="MyChain"></div>
+        <div class="form-group"><label data-t="f_ticker">Тикер</label><input class="form-input" id="ft" type="text" placeholder="MCH"></div>
+        <div class="form-group"><label data-t="f_year">Год запуска</label><input class="form-input" id="fy" type="number" placeholder="2024"></div>
+        <div class="form-group"><label data-t="f_type">Тип сети</label><select class="form-select" id="ftype"><option>Layer 1</option><option>Layer 2</option><option>Sidechain</option></select></div>
+        <div class="form-group"><label>TPS</label><input class="form-input" id="ftps" type="text" placeholder="10,000"></div>
+        <div class="form-group"><label data-t="f_consensus">Консенсус</label><select class="form-select" id="fcons"><option>PoS</option><option>PoW</option><option>DPoS</option><option>PoH</option><option>BFT</option><option>PoA</option></select></div>
+      </div>
+      <div class="form-group"><label data-t="f_desc">Описание</label><textarea class="form-textarea" id="fdesc" placeholder="Краткое описание..."></textarea></div>
+      <div class="form-group"><label data-t="f_lang">Язык контрактов</label><input class="form-input" id="flang" type="text" placeholder="Solidity, Rust..."></div>
+      <div class="form-group"><label data-t="f_website">Сайт</label><input class="form-input" id="fweb" type="url" placeholder="https://..."></div>
+      <button class="btn-primary" onclick="submitChain()">➕ <span data-t="f_submit">Добавить блокчейн</span></button>
+      <div class="tip-box" style="margin-top:12px;">💡 <span data-t="add_note">Добавленный блокчейн сразу появится в базе.</span></div>
+    </div>
+  </div></div>
+</div>
+</div>
+<div id="notif" class="notif"></div>
+
+<script>
+const CHAINS = [
+  {id:'bitcoin',name:'Bitcoin',ticker:'BTC',emoji:'₿',year:2009,type:'l1',consensus:'PoW',tps:7,lang:'Script',color:'#f59e0b',tags:['l1','pow'],desc:{ru:'Первая криптовалюта. Цифровое золото с ограниченной эмиссией 21 млн монет. Самая децентрализованная сеть.',en:'The first cryptocurrency. Digital gold capped at 21M coins. The most decentralized network.'},finality:'60 мин',contracts:'Нет',evm:false,full:{ru:'Bitcoin создан в 2008 Сатоши Накамото. PoW-консенсус: майнеры решают задачи для добавления блоков. Халвинг каждые 4 года уменьшает награду вдвое. Максимальная эмиссия — 21 млн BTC.',en:'Bitcoin was created in 2008 by Satoshi Nakamoto. PoW consensus: miners solve puzzles to add blocks. Halving every 4 years cuts reward in half. Max supply: 21M BTC.'}},
+  {id:'ethereum',name:'Ethereum',ticker:'ETH',emoji:'Ξ',year:2015,type:'l1',consensus:'PoS',tps:15,lang:'Solidity',color:'#7c3aed',tags:['l1','evm','defi','nft'],desc:{ru:'Первая платформа смарт-контрактов. Крупнейшая экосистема DeFi и NFT. После The Merge — 99.9% меньше энергии.',en:'First smart contract platform. Largest DeFi/NFT ecosystem. After The Merge: 99.9% less energy.'},finality:'15 сек',contracts:'Да',evm:true,full:{ru:'Ethereum создан Виталиком Бутериным в 2015. Смарт-контракты на Solidity. В 2022 перешёл с PoW на PoS (The Merge). EVM — отраслевой стандарт.',en:'Ethereum created by Vitalik Buterin in 2015. Smart contracts in Solidity. Transitioned from PoW to PoS in 2022 (The Merge). EVM is the industry standard.'}},
+  {id:'solana',name:'Solana',ticker:'SOL',emoji:'◎',year:2020,type:'l1',consensus:'PoH+PoS',tps:65000,lang:'Rust',color:'#00d4ff',tags:['l1','defi','nft','gaming'],desc:{ru:'Высокопроизводительный блокчейн с Proof of History. Низкие комиссии и высокая скорость.',en:'High-performance blockchain with Proof of History. Low fees and high speed.'},finality:'0.4 сек',contracts:'Да',evm:false,full:{ru:'Solana создана Анатолием Яковенко. Proof of History — криптографические часы для скорости. Популярна для NFT и DeFi. Компиляция на Rust.',en:'Solana was created by Anatoly Yakovenko. Proof of History provides cryptographic timestamps. Popular for NFT and DeFi. Compiled in Rust.'}},
+  {id:'bnb',name:'BNB Chain',ticker:'BNB',emoji:'⬡',year:2020,type:'l1',consensus:'PoSA',tps:2200,lang:'Solidity',color:'#f59e0b',tags:['l1','evm','defi'],desc:{ru:'Блокчейн Binance с EVM-совместимостью. Низкие комиссии. Один из крупнейших DeFi-экосистем.',en:'Binance blockchain with EVM compatibility. Low fees. One of the largest DeFi ecosystems.'},finality:'3 сек',contracts:'Да',evm:true,full:{ru:'BNB Chain создана Binance. PoSA с 21 валидатором. EVM-совместимость. Критики указывают на централизацию.',en:'BNB Chain created by Binance. PoSA with 21 validators. EVM compatibility. Critics cite centralization.'}},
+  {id:'polygon',name:'Polygon',ticker:'MATIC',emoji:'⬟',year:2017,type:'l2',consensus:'PoS',tps:7000,lang:'Solidity',color:'#8b5cf6',tags:['l2','evm','defi','gaming'],desc:{ru:'L2 масштабирование для Ethereum. EVM-совместим. Десятки тысяч проектов.',en:'L2 scaling for Ethereum. EVM-compatible. Tens of thousands of projects.'},finality:'2 сек',contracts:'Да',evm:true,full:{ru:'Polygon (бывш. Matic) — sidechain/L2 для Ethereum. Развивает zkEVM на zero-knowledge proof.',en:'Polygon (formerly Matic) is a sidechain/L2 for Ethereum. Developing zkEVM using zero-knowledge proofs.'}},
+  {id:'avalanche',name:'Avalanche',ticker:'AVAX',emoji:'🔺',year:2020,type:'l1',consensus:'Avalanche',tps:4500,lang:'Solidity',color:'#ef4444',tags:['l1','evm','defi'],desc:{ru:'Трёхцепочная архитектура и Subnets. Финальность менее 2 секунд.',en:'Three-chain architecture and Subnets. Finality under 2 seconds.'},finality:'1.8 сек',contracts:'Да',evm:true,full:{ru:'Avalanche от Ava Labs. X-Chain, C-Chain (EVM), P-Chain. Финальность < 2 сек. Subnets для кастомных блокчейнов.',en:'Avalanche by Ava Labs. X-Chain, C-Chain (EVM), P-Chain. Finality < 2 sec. Subnets for custom blockchains.'}},
+  {id:'ton',name:'TON',ticker:'TON',emoji:'💎',year:2023,type:'l1',consensus:'BFT',tps:1000000,lang:'FunC/Tact',color:'#0088cc',tags:['l1','defi','gaming'],desc:{ru:'Блокчейн, интегрированный с Telegram. 900M+ потенциальных пользователей.',en:'Blockchain integrated with Telegram. 900M+ potential users.'},finality:'5 сек',contracts:'Да',evm:false,full:{ru:'TON изначально создавался Telegram. TON Space — встроенный кошелёк. Шардинг для масштабирования. Растущая экосистема мини-приложений.',en:'TON was originally built by Telegram. TON Space is the built-in wallet. Sharding for scaling. Growing mini-app ecosystem.'}},
+  {id:'cardano',name:'Cardano',ticker:'ADA',emoji:'₳',year:2017,type:'l1',consensus:'PoS',tps:250,lang:'Plutus/Haskell',color:'#3b82f6',tags:['l1','defi'],desc:{ru:'Первый блокчейн с академическим peer-reviewed подходом. Ouroboros PoS.',en:'First blockchain with academic peer-reviewed research. Ouroboros PoS.'},finality:'20 сек',contracts:'Да',evm:false,full:{ru:'Cardano создан Чарльзом Хоскинсоном. Ouroboros — теоретически доказанный безопасным PoS. Plutus на Haskell.',en:'Cardano by Charles Hoskinson. Ouroboros is formally verified secure PoS. Plutus uses Haskell.'}},
+  {id:'polkadot',name:'Polkadot',ticker:'DOT',emoji:'⬤',year:2020,type:'l1',consensus:'NPoS',tps:1000,lang:'Rust/Ink!',color:'#e91e8c',tags:['l1','defi'],desc:{ru:'Мульти-цепочная сеть. Парачейны арендуют слоты в Relay Chain.',en:'Multi-chain network. Parachains lease slots on the Relay Chain.'},finality:'12 сек',contracts:'Да',evm:false,full:{ru:'Polkadot создан Гэвином Вудом. Relay Chain + парачейны. Substrate для создания блокчейнов.',en:'Polkadot by Gavin Wood. Relay Chain + parachains. Substrate for building blockchains.'}},
+  {id:'arbitrum',name:'Arbitrum',ticker:'ARB',emoji:'🔵',year:2021,type:'l2',consensus:'Optimistic Rollup',tps:40000,lang:'Solidity',color:'#12aaff',tags:['l2','evm','defi'],desc:{ru:'Ведущий Optimistic Rollup для Ethereum. Безопасность Ethereum.',en:'Leading Optimistic Rollup for Ethereum. Inherits Ethereum security.'},finality:'7 дней',contracts:'Да',evm:true,full:{ru:'Arbitrum от Offchain Labs. Fraud proof при оспаривании. ARB токен управляет DAO.',en:'Arbitrum by Offchain Labs. Fraud proofs for disputes. ARB token governs DAO.'}},
+  {id:'optimism',name:'Optimism',ticker:'OP',emoji:'🔴',year:2021,type:'l2',consensus:'Optimistic Rollup',tps:2000,lang:'Solidity',color:'#ff0420',tags:['l2','evm','defi'],desc:{ru:'L2 на Ethereum. OP Stack — основа для Base, Zora, Lyra.',en:'L2 on Ethereum. OP Stack powers Base, Zora, Lyra.'},finality:'7 дней',contracts:'Да',evm:true,full:{ru:'Optimism развивает OP Stack — Суперчейн. Base (Coinbase), Zora. Retroactive Public Goods Funding.',en:'Optimism develops OP Stack Superchain. Base (Coinbase), Zora. Retroactive Public Goods Funding.'}},
+  {id:'near',name:'NEAR Protocol',ticker:'NEAR',emoji:'Ⓝ',year:2020,type:'l1',consensus:'NightShade',tps:100000,lang:'Rust/AS',color:'#00c08b',tags:['l1','defi'],desc:{ru:'Шардированный блокчейн. Читаемые имена аккаунтов (alice.near).',en:'Sharded blockchain. Human-readable account names (alice.near).'},finality:'2 сек',contracts:'Да',evm:false,full:{ru:'NEAR разработан ex-Google/Microsoft. NightShade шардинг. Aurora — EVM-слой.',en:'NEAR by ex-Google/Microsoft. NightShade sharding. Aurora is an EVM layer.'}},
+  {id:'cosmos',name:'Cosmos',ticker:'ATOM',emoji:'⚛️',year:2019,type:'l1',consensus:'Tendermint BFT',tps:10000,lang:'Go/CosmWasm',color:'#6d28d9',tags:['l1','defi'],desc:{ru:'"Интернет блокчейнов". Сети взаимодействуют через IBC протокол.',en:'"Internet of Blockchains". Networks interact via IBC protocol.'},finality:'6 сек',contracts:'Да',evm:false,full:{ru:'Cosmos создан Джей Квоном. IBC для коммуникации. 50+ сетей в экосистеме.',en:'Cosmos by Jae Kwon. IBC for communication. 50+ networks in ecosystem.'}},
+  {id:'sui',name:'Sui',ticker:'SUI',emoji:'💧',year:2023,type:'l1',consensus:'Mysticeti',tps:297000,lang:'Move',color:'#4da2ff',tags:['l1','defi','nft','gaming'],desc:{ru:'Высокопроизводительный блокчейн от Mysten Labs на языке Move.',en:'High-performance blockchain from Mysten Labs using Move.'},finality:'0.5 сек',contracts:'Да',evm:false,full:{ru:'Sui от Mysten Labs (ex-Meta/Diem). Move предотвращает двойное расходование. Объектная модель для параллельной обработки.',en:'Sui by Mysten Labs (ex-Meta/Diem). Move prevents double-spending. Object model for parallel processing.'}},
+  {id:'aptos',name:'Aptos',ticker:'APT',emoji:'Ⓐ',year:2022,type:'l1',consensus:'BFT',tps:160000,lang:'Move',color:'#00d4b5',tags:['l1','defi'],desc:{ru:'Блокчейн от разработчиков Diem (Meta). Block-STM параллельное выполнение.',en:'Blockchain from Diem (Meta) developers. Block-STM parallel execution.'},finality:'0.9 сек',contracts:'Да',evm:false,full:{ru:'Aptos от ex-Meta/Diem. Block-STM — параллельное выполнение. Move — типобезопасность активов.',en:'Aptos by ex-Meta/Diem. Block-STM for parallel execution. Move for asset type safety.'}},
+  {id:'monero',name:'Monero',ticker:'XMR',emoji:'Ɱ',year:2014,type:'l1',consensus:'PoW',tps:1000,lang:'C++',color:'#f26822',tags:['l1','privacy'],desc:{ru:'Ведущая приватная криптовалюта. Ring Signatures, Stealth Addresses.',en:'Leading privacy cryptocurrency. Ring Signatures, Stealth Addresses.'},finality:'20 мин',contracts:'Нет',evm:false,full:{ru:'Monero скрывает отправителя (Ring Signatures), суммы (RingCT) и получателя (Stealth Addresses). Приватность обязательна по умолчанию.',en:'Monero hides sender (Ring Signatures), amounts (RingCT), recipient (Stealth Addresses). Privacy is mandatory by default.'}},
+  {id:'algorand',name:'Algorand',ticker:'ALGO',emoji:'⬡',year:2019,type:'l1',consensus:'Pure PoS',tps:6000,lang:'Python/TEAL',color:'#009b77',tags:['l1','defi'],desc:{ru:'Блокчейн от профессора MIT. Математически доказанная безопасность.',en:'Blockchain from MIT professor. Mathematically proven security.'},finality:'3.3 сек',contracts:'Да',evm:false,full:{ru:'Algorand создан Сильвио Микали (MIT). Pure PoS: все держатели ALGO участвуют. Популярен для RWA-токенизации.',en:'Algorand by Silvio Micali (MIT). Pure PoS: all holders participate. Popular for RWA tokenization.'}},
+  {id:'hedera',name:'Hedera',ticker:'HBAR',emoji:'ℏ',year:2019,type:'l1',consensus:'Hashgraph',tps:10000,lang:'Solidity',color:'#222',tags:['l1','evm'],desc:{ru:'Корпоративный DLT на Hashgraph. Управляется Google, IBM, LG.',en:'Enterprise DLT on Hashgraph. Governed by Google, IBM, LG.'},finality:'3-5 сек',contracts:'Да',evm:true,full:{ru:'Hedera использует DAG (Hashgraph). Governing Council из 39 компаний. Для корпоративных применений.',en:'Hedera uses DAG (Hashgraph). Governing Council of 39 companies. For enterprise use.'}},
+  {id:'flow',name:'Flow',ticker:'FLOW',emoji:'🌊',year:2020,type:'l1',consensus:'PoS',tps:10000,lang:'Cadence',color:'#00ef8b',tags:['l1','nft','gaming'],desc:{ru:'Блокчейн для NFT от Dapper Labs. NBA Top Shot, UFC Strike.',en:'NFT blockchain from Dapper Labs. NBA Top Shot, UFC Strike.'},finality:'10 сек',contracts:'Да',evm:false,full:{ru:'Flow создан Dapper Labs. Cadence — ресурсо-ориентированный язык для NFT. Партнёр — NBA.',en:'Flow by Dapper Labs. Cadence is resource-oriented for NFT. Partner: NBA.'}},
+  {id:'immutablex',name:'ImmutableX',ticker:'IMX',emoji:'🏰',year:2021,type:'l2',consensus:'zk-Rollup',tps:9000,lang:'Solidity',color:'#17b2e8',tags:['l2','evm','nft','gaming'],desc:{ru:'ZK-rollup для NFT и игр. Нулевые gas fees. Gods Unchained.',en:'ZK-rollup for NFT and gaming. Zero gas fees. Gods Unchained.'},finality:'Мгновенно',contracts:'Да',evm:true,full:{ru:'ImmutableX использует StarkEx. Нулевые gas fees через API. Мгновенная торговля NFT.',en:'ImmutableX uses StarkEx. Zero gas fees via API. Instant NFT trading.'}},
+  {id:'stellar',name:'Stellar',ticker:'XLM',emoji:'✦',year:2014,type:'l1',consensus:'SCP',tps:1000,lang:'Rust',color:'#7d00ff',tags:['l1','defi'],desc:{ru:'Для международных платежей. Партнёр IBM. CBDC и трансграничные переводы.',en:'For international payments. IBM partner. CBDCs and cross-border transfers.'},finality:'3-5 сек',contracts:'Нет',evm:false,full:{ru:'Stellar от Джед МакКалеба. SCP — консенсус без глобального доверия. Фокус на финансовой инклюзии.',en:'Stellar by Jed McCaleb. SCP without global trust. Focus on financial inclusion.'}},
+  {id:'xrp',name:'XRP Ledger',ticker:'XRP',emoji:'✕',year:2012,type:'l1',consensus:'RPCA',tps:1500,lang:'C++',color:'#346aa9',tags:['l1','defi'],desc:{ru:'Один из старейших платёжных блокчейнов. Используется банками мира.',en:'One of the oldest payment blockchains. Used by banks worldwide.'},finality:'3-5 сек',contracts:'Да',evm:false,full:{ru:'XRP Ledger от Ripple Labs (2012). Используется банками для ликвидности при межбанковских переводах.',en:'XRP Ledger by Ripple Labs (2012). Used by banks for interbank transfer liquidity.'}},
+  {id:'tron',name:'TRON',ticker:'TRX',emoji:'🔷',year:2018,type:'l1',consensus:'DPoS',tps:2000,lang:'Solidity',color:'#ff0013',tags:['l1','evm','defi'],desc:{ru:'75%+ всего USDT в обороте. EVM-совместим. TRC-20 USDT — самый используемый стейблкоин.',en:'75%+ of all USDT in circulation. EVM-compatible. TRC-20 USDT most used stablecoin format.'},finality:'3 сек',contracts:'Да',evm:true,full:{ru:'TRON создан Джастином Саном. Высокая скорость и низкие комиссии сделали TRC-20 USDT самым популярным.',en:'TRON by Justin Sun. High speed and low fees made TRC-20 USDT the most popular format.'}},
+  {id:'vechain',name:'VeChain',ticker:'VET',emoji:'⬡',year:2018,type:'l1',consensus:'PoA',tps:10000,lang:'Solidity',color:'#15bdff',tags:['l1','evm'],desc:{ru:'Корпоративный блокчейн для цепочек поставок. Walmart China, BMW, LVMH.',en:'Enterprise blockchain for supply chains. Walmart China, BMW, LVMH.'},finality:'10 сек',contracts:'Да',evm:true,full:{ru:'VeChain для Enterprise. Walmart China (еда), BMW (пробег), LVMH (подлинность). VET + VTHO.',en:'VeChain for enterprise. Walmart China (food), BMW (mileage), LVMH (authenticity). VET + VTHO.'}},
+  {id:'iota',name:'IOTA',ticker:'IOTA',emoji:'Ι',year:2016,type:'l1',consensus:'DAG',tps:1000,lang:'Rust',color:'#11a8cd',tags:['l1'],desc:{ru:'IoT блокчейн на Tangle (DAG). Без комиссий за транзакции.',en:'IoT blockchain on Tangle (DAG). No transaction fees.'},finality:'10 сек',contracts:'Да',evm:false,full:{ru:'IOTA использует Tangle вместо блокчейна. Каждая транзакция подтверждает 2 предыдущие. Нулевые комиссии для IoT.',en:'IOTA uses Tangle instead of blockchain. Each transaction confirms 2 previous ones. Zero fees for IoT.'}},
+];
+
+let lang='ru', currentFilter='all', currentSort='name', searchQuery='';
+const T={ru:{encyclopedia:'Энциклопедия',app_name:'ChainVerse',nav_s1:'Навигация',nav_s2:'Гайды',nav_s3:'Технологии',nav_home:'Главная',nav_chains:'Все блокчейны',nav_compare:'Сравнение',nav_articles:'Статьи',nav_token:'Создать токен',nav_register:'Регистрация',nav_security:'Безопасность',nav_protocols:'Протоколы',nav_languages:'Языки',nav_add:'Добавить',stat_chains:'блокчейнов',stat_articles:'статей',stat_slots:'Мест для сетей',stat_guides:'Гайдов',hero_badge:'🌐 Энциклопедия блокчейнов',hero_h1:'Все блокчейны\nв одном месте',hero_p:'Доступным языком о технологиях блокчейн. Сравнение сетей, технические детали, гайды по токенам и безопасности.',f_chains:'База блокчейнов',f_chains_d:'Bitcoin, Ethereum, Solana и десятки других сетей с полной технической информацией.',f_compare:'Сравнительный анализ',f_compare_d:'Сравнивайте TPS, комиссии, консенсус и другие параметры.',f_security:'Безопасность',f_security_d:'Как защитить активы, избежать скамов и хранить крипту.',f_token:'Создать токен',f_token_d:'Пошаговые гайды по созданию токенов на EVM, Solana, TON.',f_protocols:'Протоколы',f_protocols_d:'PoW, PoS, DPoS, PoH, BFT — все консенсус-механизмы.',f_langs:'Языки разработки',f_langs_d:'Solidity, Rust, Move, Vyper — языки для смарт-контрактов.',chains_sub:'Полная база данных блокчейн-сетей',sort_name:'По названию',sort_tps:'По TPS',sort_year:'По году',filter_all:'Все',back_list:'Назад к списку',compare_sub:'Сравните ключевые параметры',tab_general:'Общие',tab_tech:'Технические',tab_fees:'Комиссии',tab_eco:'Экосистема',articles_sub:'Доступным языком о блокчейне',token_sub:'Пошаговые гайды',register_sub:'Кошельки, биржи и Web3',tab_wallet:'Кошельки',tab_exchange:'Биржи',security_sub:'Защита активов',protocols_sub:'Механизмы согласия',languages_sub:'Для смарт-контрактов',add_sub:'Добавьте новую сеть',form_title:'Форма добавления',f_name:'Название',f_ticker:'Тикер',f_year:'Год',f_type:'Тип',f_consensus:'Консенсус',f_desc:'Описание',f_lang:'Язык',f_website:'Сайт',f_submit:'Добавить',add_note:'Блокчейн сразу появится в базе.',chains_found:'Найдено',chains_found2:'блокчейнов'},en:{encyclopedia:'Encyclopedia',app_name:'ChainVerse',nav_s1:'Navigation',nav_s2:'Guides',nav_s3:'Technology',nav_home:'Home',nav_chains:'All Blockchains',nav_compare:'Compare',nav_articles:'Articles',nav_token:'Create Token',nav_register:'Register',nav_security:'Security',nav_protocols:'Protocols',nav_languages:'Languages',nav_add:'Add Chain',stat_chains:'blockchains',stat_articles:'articles',stat_slots:'Network slots',stat_guides:'Guides',hero_badge:'🌐 Blockchain Encyclopedia',hero_h1:'All Blockchains\nin One Place',hero_p:'Plain-language guide to blockchain tech. Compare networks, explore technical details, guides on tokens and security.',f_chains:'Blockchain Database',f_chains_d:'Bitcoin, Ethereum, Solana and dozens of other networks with full technical info.',f_compare:'Comparative Analysis',f_compare_d:'Compare TPS, fees, consensus and other parameters.',f_security:'Security',f_security_d:'How to protect assets, avoid scams and store crypto safely.',f_token:'Create Token',f_token_d:'Step-by-step token guides for EVM, Solana, TON.',f_protocols:'Protocols',f_protocols_d:'PoW, PoS, DPoS, PoH, BFT — all consensus mechanisms.',f_langs:'Dev Languages',f_langs_d:'Solidity, Rust, Move, Vyper — smart contract languages.',chains_sub:'Complete blockchain database',sort_name:'By name',sort_tps:'By TPS',sort_year:'By year',filter_all:'All',back_list:'Back to list',compare_sub:'Compare key blockchain parameters',tab_general:'General',tab_tech:'Technical',tab_fees:'Fees',tab_eco:'Ecosystem',articles_sub:'Plain-language blockchain articles',token_sub:'Step-by-step token guides',register_sub:'Wallets, exchanges and Web3',tab_wallet:'Wallets',tab_exchange:'Exchanges',security_sub:'Asset protection',protocols_sub:'Consensus mechanisms',languages_sub:'Smart contract languages',add_sub:'Add information about a new network',form_title:'Add Blockchain',f_name:'Name',f_ticker:'Ticker',f_year:'Year',f_type:'Type',f_consensus:'Consensus',f_desc:'Description',f_lang:'Language',f_website:'Website',f_submit:'Add Blockchain',add_note:'Added blockchain will appear immediately.',chains_found:'Found',chains_found2:'blockchains'}};
+
+function t(k){return(T[lang]||T.ru)[k]||k;}
+
+function setLang(l){
+  lang=l;
+  document.getElementById('btn-ru').classList.toggle('active',l==='ru');
+  document.getElementById('btn-en').classList.toggle('active',l==='en');
+  document.documentElement.lang=l;
+  document.querySelectorAll('[data-t]').forEach(el=>{const k=el.getAttribute('data-t');if(T[l]&&T[l][k])el.textContent=T[l][k];});
+  const p=document.querySelector('.page.active');if(p)rerenderPage(p.id.replace('page-',''));
+}
+
+function nav(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('page-'+page);if(pg)pg.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(ni=>ni.classList.remove('active'));
+  const ni=document.getElementById('ni-'+page);if(ni)ni.classList.add('active');
+  document.getElementById('ptitle').textContent=t('nav_'+page)||page;
+  document.getElementById('main').scrollTop=0;
+  if(window.innerWidth<769)document.getElementById('sidebar').classList.remove('open');
+  rerenderPage(page);
+}
+
+function rerenderPage(page){
+  if(page==='chains')renderChains();
+  else if(page==='compare')renderCompare('general');
+  else if(page==='articles')renderArticles();
+  else if(page==='token')renderToken('evm');
+  else if(page==='register')renderRegister('wallet');
+  else if(page==='security')renderSecurity();
+  else if(page==='protocols')renderProtocols();
+  else if(page==='languages')renderLanguages();
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');}
+
+function buildSidebar(){
+  const el=document.getElementById('sidebar-list');
+  el.innerHTML=CHAINS.slice(0,30).map(c=>`<div class="chain-list-item" onclick="openChain('${c.id}')"><div class="chain-dot" style="background:${c.color}"></div><span>${c.name}</span></div>`).join('');
+  ['nb','ts-chains','hcn'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=CHAINS.length;});
+}
+
+function filterSidebar(q){
+  const el=document.getElementById('sidebar-list');
+  const f=CHAINS.filter(c=>c.name.toLowerCase().includes(q.toLowerCase())||c.ticker.toLowerCase().includes(q.toLowerCase()));
+  el.innerHTML=f.slice(0,30).map(c=>`<div class="chain-list-item" onclick="openChain('${c.id}')"><div class="chain-dot" style="background:${c.color}"></div><span>${c.name}</span></div>`).join('');
+}
+
+const TAG_BG={l1:'rgba(0,212,255,.15)',l2:'rgba(124,58,237,.15)',evm:'rgba(16,185,129,.15)',defi:'rgba(245,158,11,.15)',nft:'rgba(236,72,153,.15)',gaming:'rgba(239,68,68,.15)',privacy:'rgba(107,114,128,.15)',pow:'rgba(249,115,22,.15)'};
+const TAG_C={l1:'#00d4ff',l2:'#7c3aed',evm:'#10b981',defi:'#f59e0b',nft:'#ec4899',gaming:'#ef4444',privacy:'#9ca3af',pow:'#f97316'};
+
+function renderChains(){
+  let list=[...CHAINS];
+  if(searchQuery)list=list.filter(c=>c.name.toLowerCase().includes(searchQuery)||c.ticker.toLowerCase().includes(searchQuery)||c.consensus.toLowerCase().includes(searchQuery));
+  if(currentFilter!=='all')list=list.filter(c=>c.tags.includes(currentFilter));
+  if(currentSort==='tps')list.sort((a,b)=>b.tps-a.tps);
+  else if(currentSort==='year')list.sort((a,b)=>b.year-a.year);
+  else list.sort((a,b)=>a.name.localeCompare(b.name));
+  document.getElementById('chains-count').textContent=t('chains_found')+' '+list.length+' '+t('chains_found2');
+  const grid=document.getElementById('chains-grid');
+  if(!list.length){grid.innerHTML='<div style="color:var(--text3);grid-column:1/-1;text-align:center;padding:40px;font-family:Space Mono,monospace;">'+(lang==='ru'?'Блокчейны не найдены':'No blockchains found')+'</div>';return;}
+  grid.innerHTML=list.map(c=>{
+    const tags=c.tags.map(tg=>`<span class="tag" style="background:${TAG_BG[tg]||'rgba(255,255,255,.1)'};color:${TAG_C[tg]||'#fff'}">${tg.toUpperCase()}</span>`).join('');
+    return `<div class="chain-card" style="--cc:${c.color}" onclick="openChain('${c.id}')">
+      <div class="chain-header"><div class="chain-logo" style="border-color:${c.color}">${c.emoji}</div>
+      <div><div class="chain-name">${c.name}</div><div class="chain-ticker">${c.ticker}</div></div></div>
+      <div class="chain-tags">${tags}</div>
+      <div class="chain-desc">${c.desc[lang]}</div>
+      <div class="chain-stats">
+        <div><div class="cstat-val">${c.tps.toLocaleString()}</div><div class="cstat-key">TPS</div></div>
+        <div><div class="cstat-val">${c.year}</div><div class="cstat-key">${lang==='ru'?'Год':'Year'}</div></div>
+        <div><div class="cstat-val">${c.consensus}</div><div class="cstat-key">${lang==='ru'?'Консенсус':'Consensus'}</div></div>
+      </div></div>`;
+  }).join('');
+}
+
+function filterChains(q){searchQuery=q.toLowerCase();renderChains();}
+function sortChains(s){currentSort=s;renderChains();}
+function filterCat(cat,btn){currentFilter=cat;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderChains();}
+
+function openChain(id){
+  const c=CHAINS.find(x=>x.id===id);if(!c)return;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-detail').classList.add('active');
+  document.getElementById('main').scrollTop=0;
+  document.getElementById('detail-content').innerHTML=`
+    <div class="chain-dh" style="--cc:${c.color}">
+      <div class="chain-dt"><div class="chain-big-logo" style="border-color:${c.color}">${c.emoji}</div>
+      <div><div class="cdn">${c.name}</div><div class="cdt">${c.ticker} · ${c.type.toUpperCase()}</div></div></div>
+      <div class="cdd">${c.desc[lang]}</div>
+      <div class="info-grid">
+        <div class="info-item"><div class="k">TPS</div><div class="v">${c.tps.toLocaleString()}</div></div>
+        <div class="info-item"><div class="k">${lang==='ru'?'Год':'Year'}</div><div class="v">${c.year}</div></div>
+        <div class="info-item"><div class="k">${lang==='ru'?'Консенсус':'Consensus'}</div><div class="v">${c.consensus}</div></div>
+        <div class="info-item"><div class="k">${lang==='ru'?'Язык':'Language'}</div><div class="v">${c.lang}</div></div>
+        <div class="info-item"><div class="k">${lang==='ru'?'Финальность':'Finality'}</div><div class="v">${c.finality}</div></div>
+        <div class="info-item"><div class="k">${lang==='ru'?'Контракты':'Contracts'}</div><div class="v">${c.contracts}</div></div>
+        <div class="info-item"><div class="k">EVM</div><div class="v">${c.evm?(lang==='ru'?'Да':'Yes'):(lang==='ru'?'Нет':'No')}</div></div>
+        <div class="info-item"><div class="k">${lang==='ru'?'Тип':'Type'}</div><div class="v">${c.type.toUpperCase()}</div></div>
+      </div></div>
+    <div class="det-sec"><h3>📖 ${lang==='ru'?'Подробное описание':'Detailed Description'}</h3><p>${c.full[lang]}</p></div>
+    <div class="det-sec"><h3>🔗 ${lang==='ru'?'Полезные ссылки':'Useful Links'}</h3>
+      <p style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="https://www.coingecko.com/en/coins/${c.id}" target="_blank" style="color:var(--accent);text-decoration:none;font-family:Space Mono,monospace;font-size:12px;">CoinGecko ↗</a>
+        <a href="https://coinmarketcap.com/currencies/${c.id}" target="_blank" style="color:var(--accent);text-decoration:none;font-family:Space Mono,monospace;font-size:12px;">CoinMarketCap ↗</a>
+        <a href="https://messari.io/asset/${c.id}" target="_blank" style="color:var(--accent);text-decoration:none;font-family:Space Mono,monospace;font-size:12px;">Messari ↗</a>
+      </p></div>`;
+}
+
+const CMP_IDS=['bitcoin','ethereum','solana','bnb','polygon','avalanche','ton','cardano','arbitrum','near'];
+function compTab(tab,btn){document.querySelectorAll('#page-compare .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderCompare(tab);}
+function renderCompare(tab){
+  const chains=CMP_IDS.map(id=>CHAINS.find(c=>c.id===id)).filter(Boolean);
+  const el=document.getElementById('compare-content');
+  if(tab==='general'){
+    el.innerHTML=`<div class="compare-wrap"><table class="comp-table"><thead><tr><th>${lang==='ru'?'Сеть':'Network'}</th><th>${lang==='ru'?'Год':'Year'}</th><th>${lang==='ru'?'Тип':'Type'}</th><th>${lang==='ru'?'Консенсус':'Consensus'}</th><th>TPS</th><th>${lang==='ru'?'Язык':'Language'}</th><th>EVM</th></tr></thead><tbody>`+
+    chains.map(c=>`<tr><td class="cn">${c.emoji} ${c.name}</td><td>${c.year}</td><td><span class="tdbadge" style="background:${c.type==='l1'?'rgba(0,212,255,.15)':'rgba(124,58,237,.15)'};color:${c.type==='l1'?'#00d4ff':'#7c3aed'}">${c.type.toUpperCase()}</span></td><td style="font-size:11px;">${c.consensus}</td><td class="${c.tps>10000?'tdg':c.tps>1000?'tdw':'tdb'}">${c.tps.toLocaleString()}</td><td style="font-family:Space Mono,monospace;font-size:11px;">${c.lang}</td><td class="${c.evm?'tdg':'tdb'}">${c.evm?'✓':'✗'}</td></tr>`).join('')+
+    '</tbody></table></div>';
+  }else if(tab==='tech'){
+    el.innerHTML=`<div class="compare-wrap"><table class="comp-table"><thead><tr><th>${lang==='ru'?'Сеть':'Network'}</th><th>${lang==='ru'?'Финальность':'Finality'}</th><th>${lang==='ru'?'Контракты':'Contracts'}</th><th>${lang==='ru'?'Шардинг':'Sharding'}</th><th>EVM</th><th>${lang==='ru'?'Приватность':'Privacy'}</th></tr></thead><tbody>`+
+    chains.map(c=>`<tr><td class="cn">${c.emoji} ${c.name}</td><td style="font-family:Space Mono,monospace;font-size:11px;">${c.finality}</td><td class="${c.contracts==='Да'||c.contracts==='Yes'?'tdg':'tdb'}">${c.contracts}</td><td>${['ton','avalanche','near','cosmos'].includes(c.id)?'<span class="tdg">✓</span>':'<span class="tdb">✗</span>'}</td><td class="${c.evm?'tdg':'tdb'}">${c.evm?'✓':'✗'}</td><td>${['monero','zcash'].includes(c.id)?'<span class="tdg">✓</span>':'—'}</td></tr>`).join('')+
+    '</tbody></table></div>';
+  }else if(tab==='fees'){
+    const fees={bitcoin:'~$2-20',ethereum:'~$1-50',solana:'~$0.001',bnb:'~$0.05',polygon:'~$0.01',avalanche:'~$0.1',ton:'~$0.05',cardano:'~$0.2',arbitrum:'~$0.1',near:'~$0.01'};
+    const spds={bitcoin:'10 min',ethereum:'15 sec',solana:'0.4 sec',bnb:'3 sec',polygon:'2 sec',avalanche:'1.8 sec',ton:'5 sec',cardano:'20 sec',arbitrum:'instant',near:'2 sec'};
+    el.innerHTML=`<div class="compare-wrap"><table class="comp-table"><thead><tr><th>${lang==='ru'?'Сеть':'Network'}</th><th>${lang==='ru'?'Средняя комиссия':'Avg Fee'}</th><th>${lang==='ru'?'Скорость блока':'Block Speed'}</th><th>TPS</th></tr></thead><tbody>`+
+    chains.map(c=>{const f=fees[c.id]||'N/A';const fn=parseFloat(f.replace(/[^0-9.]/g,''));const cls=fn<0.1?'tdg':fn<1?'tdw':'tdb';return`<tr><td class="cn">${c.emoji} ${c.name}</td><td class="${cls}" style="font-family:Space Mono,monospace;">${f}</td><td style="font-family:Space Mono,monospace;font-size:11px;">${spds[c.id]||'N/A'}</td><td class="${c.tps>10000?'tdg':c.tps>1000?'tdw':'tdb'}">${c.tps.toLocaleString()}</td></tr>`;}).join('')+
+    '</tbody></table></div>';
+  }else if(tab==='eco'){
+    const eco={bitcoin:'XL',ethereum:'XL',solana:'L',bnb:'L',polygon:'L',avalanche:'M',ton:'M',cardano:'M',arbitrum:'L',near:'M'};
+    const sz={XL:'🔵 '+(lang==='ru'?'Огромная':'Massive'),L:'🟢 '+(lang==='ru'?'Большая':'Large'),M:'🟡 '+(lang==='ru'?'Средняя':'Medium'),S:'🔴 '+(lang==='ru'?'Малая':'Small')};
+    el.innerHTML=`<div class="compare-wrap"><table class="comp-table"><thead><tr><th>${lang==='ru'?'Сеть':'Network'}</th><th>${lang==='ru'?'Экосистема':'Ecosystem'}</th><th>DeFi</th><th>NFT</th><th>${lang==='ru'?'Игры':'Gaming'}</th></tr></thead><tbody>`+
+    chains.map(c=>`<tr><td class="cn">${c.emoji} ${c.name}</td><td>${sz[eco[c.id]]||sz.S}</td><td>${c.tags.includes('defi')?'<span class="tdg">✓</span>':'—'}</td><td>${c.tags.includes('nft')?'<span class="tdg">✓</span>':'—'}</td><td>${c.tags.includes('gaming')?'<span class="tdg">✓</span>':'—'}</td></tr>`).join('')+
+    '</tbody></table></div>';
+  }
+}
+
+function renderArticles(){
+  const arts=[
+    {tag:'BASICS',tc:'#00d4ff',title:{ru:'Что такое блокчейн?',en:'What is Blockchain?'},desc:{ru:'Простым языком о распределённых реестрах и децентрализации.',en:'Simple explanation of distributed ledgers and decentralization.'}},
+    {tag:'BITCOIN',tc:'#f59e0b',title:{ru:'Как работает Bitcoin',en:'How Bitcoin Works'},desc:{ru:'Майнинг, UTXO, халвинг и 21 миллион монет.',en:'Mining, UTXO, halving and the 21 million cap.'}},
+    {tag:'DEFI',tc:'#7c3aed',title:{ru:'DeFi для начинающих',en:'DeFi for Beginners'},desc:{ru:'AMM, liquidity pools, yield farming — всё понятным языком.',en:'AMM, liquidity pools, yield farming — explained simply.'}},
+    {tag:'NFT',tc:'#ec4899',title:{ru:'NFT: что это и зачем',en:'NFT: What and Why'},desc:{ru:'Невзаимозаменяемые токены и цифровая собственность.',en:'Non-fungible tokens and digital ownership.'}},
+    {tag:'SECURITY',tc:'#ef4444',title:{ru:'Топ-10 крипто-скамов',en:'Top 10 Crypto Scams'},desc:{ru:'Rug pull, honeypot, фишинг — как не стать жертвой.',en:'Rug pull, honeypot, phishing — how to stay safe.'}},
+    {tag:'TECH',tc:'#f59e0b',title:{ru:'Layer 2: зачем они нужны',en:'Why Layer 2 Matters'},desc:{ru:'Rollup-технологии и масштабирование Ethereum.',en:'Rollup technology and Ethereum scaling.'}},
+    {tag:'WALLET',tc:'#00d4ff',title:{ru:'Аппаратные кошельки',en:'Hardware Wallets'},desc:{ru:'Ledger vs Trezor и когда нужен cold storage.',en:'Ledger vs Trezor and when to use cold storage.'}},
+    {tag:'TECH',tc:'#f59e0b',title:{ru:'Gas в Ethereum',en:'Ethereum Gas Explained'},desc:{ru:'Gas, Gwei, EIP-1559 и как минимизировать комиссии.',en:'Gas, Gwei, EIP-1559 and minimizing fees.'}},
+    {tag:'DEFI',tc:'#7c3aed',title:{ru:'Стейкинг: пассивный доход',en:'Staking: Passive Income'},desc:{ru:'Как зарабатывать на стейкинге и риски.',en:'How to earn from staking and the risks.'}},
+    {tag:'TECH',tc:'#f59e0b',title:{ru:'Zero-Knowledge Proofs',en:'Zero-Knowledge Proofs'},desc:{ru:'Как математика обеспечивает приватность.',en:'How math provides privacy.'}},
+    {tag:'BASICS',tc:'#00d4ff',title:{ru:'DAO: управление без начальника',en:'DAO: Decentralized Governance'},desc:{ru:'Децентрализованные организации и голосование токенами.',en:'Decentralized organizations and token voting.'}},
+    {tag:'SECURITY',tc:'#ef4444',title:{ru:'Seed-фраза: всё что нужно знать',en:'Seed Phrases: Everything You Need'},desc:{ru:'BIP-39, хранение мнемоники и лучшие практики.',en:'BIP-39, mnemonic storage and best practices.'}},
+  ];
+  document.getElementById('articles-grid').innerHTML=arts.map(a=>`<div class="art-card"><div class="art-tag" style="background:${a.tc}22;color:${a.tc}">${a.tag}</div><div class="art-title">${a.title[lang]}</div><div class="art-desc">${a.desc[lang]}</div><div class="art-meta">2024 · 5 ${lang==='ru'?'мин чтения':'min read'}</div></div>`).join('');
+}
+
+function tokTab(tab,btn){document.querySelectorAll('#page-token .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderToken(tab);}
+function renderToken(tab){
+  const el=document.getElementById('token-content');
+  const ru=lang==='ru';
+  if(tab==='evm'){el.innerHTML=`<div class="det-sec"><h3>📋 ERC-20 ${ru?'Стандарт':'Standard'}</h3><p>${ru?'ERC-20 — стандарт для взаимозаменяемых токенов на Ethereum и EVM-совместимых сетях. Включает: передача, одобрение расходов, проверка баланса.':'ERC-20 is the standard for fungible tokens on Ethereum and EVM networks. Includes: transfer, approve, balanceOf.'}</p><div class="tip-box">💡 ${ru?'Используйте Sepolia testnet для практики — транзакции бесплатны.':'Use Sepolia testnet for practice — transactions are free.'}</div></div>
+  <div class="det-sec"><h3>🛠️ ${ru?'Шаги создания':'Creation Steps'}</h3><div class="guide-steps">
+    <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Установите MetaMask':'Install MetaMask'}</h4><p>${ru?'Скачайте с metamask.io. Создайте кошелёк, сохраните seed-фразу офлайн.':'Download from metamask.io. Create wallet, save seed phrase offline.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Откройте Remix IDE':'Open Remix IDE'}</h4><p>${ru?'Перейдите на remix.ethereum.org — бесплатная онлайн-среда без установки.':'Go to remix.ethereum.org — free online IDE.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">3</div><div class="step-content"><h4>${ru?'Напишите контракт':'Write the contract'}</h4>
+      <div class="code-block"><span class="ck">// SPDX-License-Identifier: MIT</span>\n<span class="kw">pragma</span> solidity ^0.8.20;\n\n<span class="kw">import</span> <span class="st">"@openzeppelin/contracts/token/ERC20/ERC20.sol"</span>;\n\n<span class="kw">contract</span> MyToken <span class="kw">is</span> ERC20 {\n    <span class="kw">constructor</span>() ERC20(<span class="st">"MyToken"</span>, <span class="st">"MTK"</span>) {\n        _mint(msg.sender, 1_000_000 * 10**18);\n    }\n}</div></div></div>
+    <div class="guide-step"><div class="step-num">4</div><div class="step-content"><h4>${ru?'Скомпилируйте и задеплойте':'Compile and deploy'}</h4><p>${ru?'Compile → Deploy. Выберите Injected Provider - MetaMask. Подтвердите транзакцию.':'Compile → Deploy. Select Injected Provider - MetaMask. Confirm the transaction.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">5</div><div class="step-content"><h4>${ru?'Верифицируйте на Etherscan':'Verify on Etherscan'}</h4><p>${ru?'Найдите контракт и верифицируйте исходный код для доверия.':'Find the contract and verify source code for trust.'}</p></div></div>
+  </div><div class="warn-box">⚠️ ${ru?'Создание токена не создаёт ценность само по себе. Убедитесь в реальной утилите.':'Creating a token does not create value itself. Ensure real utility exists.'}</div></div>`;}
+  else if(tab==='solana'){el.innerHTML=`<div class="det-sec"><h3>🌊 Solana SPL Token</h3><p>${ru?'SPL — стандарт токенов Solana. Создание занимает секунды, стоит менее $1.':'SPL is the Solana token standard. Creation takes seconds, costs under $1.'}</p>
+  <div class="guide-steps">
+    <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Установите CLI':'Install CLI'}</h4><div class="code-block">sh -c "$(curl -sSfL https://release.solana.com/v1.18.0/install)"\nsolana-keygen new\nsolana config set --url devnet</div></div></div>
+    <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Создайте токен':'Create token'}</h4><div class="code-block"><span class="ck"># Создать токен</span>\nspl-token create-token\n<span class="ck"># Создать аккаунт</span>\nspl-token create-account [TOKEN]\n<span class="ck"># Выпустить токены</span>\nspl-token mint [TOKEN] 1000000</div></div></div>
+  </div><div class="tip-box">💡 ${ru?'Без кода: используйте pump.fun для создания токенов через UI.':'No-code: use pump.fun to create tokens via UI.'}</div></div>`;}
+  else if(tab==='ton'){el.innerHTML=`<div class="det-sec"><h3>💎 TON Jetton</h3><p>${ru?'TON использует стандарт Jetton. Самый простой способ — minter.ton.org без кода.':'TON uses the Jetton standard. Easiest: minter.ton.org, no code needed.'}</p>
+  <div class="guide-steps">
+    <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Откройте TON Wallet':'Open TON Wallet'}</h4><p>${ru?'Tonkeeper или TON Space в Telegram. Пополните на 0.25+ TON.':'Tonkeeper or TON Space in Telegram. Top up 0.25+ TON.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Используйте Minter':'Use Minter'}</h4><p>${ru?'Откройте minter.ton.org, заполните форму и задеплойте.':'Open minter.ton.org, fill the form, deploy.'}</p></div></div>
+  </div></div>`;}
+  else if(tab==='bsc'){el.innerHTML=`<div class="det-sec"><h3>🟡 BNB Chain BEP-20</h3><p>${ru?'BEP-20 совместим с ERC-20. Комиссии в 10-100x ниже Ethereum. Процесс идентичен — только выберите BNB Smart Chain в MetaMask (Chain ID: 56).':'BEP-20 is ERC-20 compatible. Fees 10-100x lower than Ethereum. Process identical — just select BNB Smart Chain in MetaMask (Chain ID: 56).'}</p>
+  <div class="code-block">Network: BNB Smart Chain\nRPC: https://bsc-dataseed.binance.org\nChain ID: <span class="st">56</span>\nSymbol: BNB</div>
+  <div class="tip-box">💡 ${ru?'Получите тестовый BNB через faucet на testnet.binance.org.':'Get test BNB via faucet at testnet.binance.org.'}</div></div>`;}
+}
+
+function regTab(tab,btn){document.querySelectorAll('#page-register .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderRegister(tab);}
+function renderRegister(tab){
+  const el=document.getElementById('register-content');const ru=lang==='ru';
+  if(tab==='wallet'){el.innerHTML=`<div class="det-sec"><h3>👛 ${ru?'Типы кошельков':'Wallet Types'}</h3><p>${ru?'Кошелёк — это пара ключей. Монеты хранятся в блокчейне, ключи дают доступ.':'A wallet is a key pair. Coins live on blockchain; keys provide access.'}</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:9px;margin-top:12px;">
+    <div class="info-item"><div class="k">Hot Wallet</div><div class="v">MetaMask, Rabby</div></div>
+    <div class="info-item"><div class="k">Hardware</div><div class="v">Ledger, Trezor</div></div>
+    <div class="info-item"><div class="k">Mobile</div><div class="v">Trust, Exodus</div></div>
+    <div class="info-item"><div class="k">Exchange</div><div class="v">Binance, Bybit</div></div>
+  </div></div>
+  <div class="det-sec"><h3>🦊 MetaMask</h3><div class="guide-steps">
+    <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Скачайте с metamask.io':'Download from metamask.io'}</h4><p>${ru?'Только официальный сайт! Расширение для Chrome/Firefox или мобильное приложение.':'Official site only! Chrome/Firefox extension or mobile app.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Создайте кошелёк':'Create wallet'}</h4><p>${ru?'Нажмите "Create a New Wallet", придумайте пароль.':'Click "Create a New Wallet", set a strong password.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">3</div><div class="step-content"><h4>${ru?'Запишите seed-фразу':'Write down seed phrase'}</h4><p>${ru?'12 слов — запишите на бумаге. Никогда не в цифровом формате!':'12 words — write on paper. Never digitally!'}</p></div></div>
+    <div class="guide-step"><div class="step-num">4</div><div class="step-content"><h4>${ru?'Добавьте сети':'Add networks'}</h4><p>${ru?'Используйте chainlist.org для BNB Chain, Polygon, Arbitrum.':'Use chainlist.org for BNB Chain, Polygon, Arbitrum.'}</p></div></div>
+  </div><div class="danger-box">🚫 <strong>${ru?'НИКОГДА':'NEVER'}</strong> ${ru?'не вводите seed-фразу на сторонних сайтах.':'enter your seed phrase on third-party sites.'}</div></div>`;}
+  else if(tab==='exchange'){el.innerHTML=`<div class="det-sec"><h3>🏦 ${ru?'Централизованные биржи (CEX)':'Centralized Exchanges (CEX)'}</h3><p>${ru?'"Not your keys — not your coins". Используйте биржи только для торговли.':'"Not your keys — not your coins". Use exchanges for trading only.'}</p>
+  <div class="guide-steps">
+    <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Выберите биржу':'Choose exchange'}</h4><p>${ru?'Топ: Binance, Bybit, OKX, Kraken, Coinbase.':'Top: Binance, Bybit, OKX, Kraken, Coinbase.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Пройдите KYC':'Complete KYC'}</h4><p>${ru?'Паспорт + селфи. Верификация от нескольких минут до суток.':'Passport + selfie. Verification from minutes to one day.'}</p></div></div>
+    <div class="guide-step"><div class="step-num">3</div><div class="step-content"><h4>${ru?'Включите 2FA':'Enable 2FA'}</h4><p>${ru?'Google Authenticator или Authy. SMS небезопасен.':'Google Authenticator or Authy. SMS is insecure.'}</p></div></div>
+  </div></div>`;}
+  else if(tab==='defi'){el.innerHTML=`<div class="det-sec"><h3>🌐 DeFi / Web3</h3><p>${ru?'В DeFi регистрация не нужна — подключите кошелёк. Ваш адрес — ваш аккаунт.':'No registration in DeFi — connect your wallet. Your address is your account.'}</p>
+  <div class="guide-steps">
+    <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Подготовьте кошелёк':'Prepare wallet'}</h4><p>${ru?'MetaMask или Rabby (показывает симуляцию транзакций).':'MetaMask or Rabby (shows transaction simulation).'}</p></div></div>
+    <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Подключитесь к dApp':'Connect to dApp'}</h4><p>${ru?'Нажмите "Connect Wallet" на любом протоколе (Uniswap, Aave, Curve).':'Click "Connect Wallet" on any protocol (Uniswap, Aave, Curve).'}</p></div></div>
+    <div class="guide-step"><div class="step-num">3</div><div class="step-content"><h4>${ru?'Проверяйте транзакции':'Verify transactions'}</h4><p>${ru?'Читайте что подписываете. Approvals на большие суммы — опасность.':'Read what you sign. Large approvals are dangerous.'}</p></div></div>
+  </div></div>`;}
+}
+
+function renderSecurity(){
+  const ru=lang==='ru';
+  document.getElementById('security-content').innerHTML=`
+  <div class="security-grid">
+    <div class="sec-card"><div class="sec-icon">🔑</div><div class="sec-title">${ru?'Приватные ключи':'Private Keys'}</div><div class="sec-desc">${ru?'Никогда не передавайте ключ или seed-фразу. Офлайн-хранение.':'Never share your key or seed phrase. Offline storage.'}</div></div>
+    <div class="sec-card"><div class="sec-icon">🛡️</div><div class="sec-title">Hardware Wallet</div><div class="sec-desc">${ru?'Ledger или Trezor для крупных сумм. Ключи не покидают устройство.':'Ledger or Trezor for large sums. Keys never leave the device.'}</div></div>
+    <div class="sec-card"><div class="sec-icon">🎣</div><div class="sec-title">${ru?'Фишинг':'Phishing'}</div><div class="sec-desc">${ru?'Проверяйте URL. Мошенники клонируют MetaMask, Uniswap.':'Check URLs. Scammers clone MetaMask, Uniswap.'}</div></div>
+    <div class="sec-card"><div class="sec-icon">📱</div><div class="sec-title">2FA</div><div class="sec-desc">${ru?'Аутентификатор на всех биржах. SMS небезопасен.':'Authenticator on all exchanges. SMS is insecure.'}</div></div>
+    <div class="sec-card"><div class="sec-icon">🔍</div><div class="sec-title">${ru?'Скамы':'Scams'}</div><div class="sec-desc">${ru?'"Гарантированный профит" — всегда скам.':'"Guaranteed profit" — always a scam.'}</div></div>
+    <div class="sec-card"><div class="sec-icon">✅</div><div class="sec-title">Token Approvals</div><div class="sec-desc">${ru?'Отзывайте лишние разрешения через revoke.cash.':'Revoke unnecessary permissions via revoke.cash.'}</div></div>
+  </div>
+  <div class="det-sec"><h3>🚩 ${ru?'Красные флаги':'Red Flags'}</h3>
+    <div class="danger-box">❌ ${ru?'Проект обещает гарантированный доход':'Project promises guaranteed returns'}</div>
+    <div class="danger-box">❌ ${ru?'Вас просят перевести крипту "для верификации"':'Asked to send crypto "for verification"'}</div>
+    <div class="danger-box">❌ ${ru?'Анонимная команда без аудита контракта':'Anonymous team without contract audit'}</div>
+    <div class="danger-box">❌ ${ru?'Токен нельзя продать (honeypot)':'Token cannot be sold (honeypot)'}</div>
+    <div class="tip-box">✅ DYOR — ${ru?'всегда исследуйте проект перед вложением.':'always research before investing.'}</div>
+  </div>
+  <div class="det-sec"><h3>🔒 ${ru?'Лучшие практики':'Best Practices'}</h3>
+    <div class="guide-steps">
+      <div class="guide-step"><div class="step-num">1</div><div class="step-content"><h4>${ru?'Разделите кошельки':'Separate wallets'}</h4><p>${ru?'Холодный для хранения, горячий для активного использования.':'Cold for storage, hot for active use.'}</p></div></div>
+      <div class="guide-step"><div class="step-num">2</div><div class="step-content"><h4>${ru?'Несколько копий seed-фразы':'Multiple seed phrase copies'}</h4><p>${ru?'2-3 физических места. Металлические пластины от огня и воды.':'2-3 physical locations. Metal plates for fire/water protection.'}</p></div></div>
+      <div class="guide-step"><div class="step-num">3</div><div class="step-content"><h4>${ru?'Проверяйте адреса':'Verify addresses'}</h4><p>${ru?'Вредоносный ПО подменяет адреса. Сверяйте первые и последние 6 символов.':'Malware swaps clipboard addresses. Verify first and last 6 characters.'}</p></div></div>
+    </div>
+  </div>`;
+}
+
+function renderProtocols(){
+  const ru=lang==='ru';
+  const protos=[
+    {t:'Proof of Work (PoW)',ch:'Bitcoin, Monero, Litecoin',d:{ru:'Майнеры решают криптографические задачи. Максимальная децентрализация и безопасность. Энергозатратен.',en:'Miners solve cryptographic puzzles. Maximum decentralization and security. Energy-intensive.'}},
+    {t:'Proof of Stake (PoS)',ch:'Ethereum, Cardano, Algorand',d:{ru:'Валидаторы блокируют токены как залог. Энергоэффективен. Требует капитала для участия.',en:'Validators lock tokens as collateral. Energy-efficient. Requires capital to participate.'}},
+    {t:'Delegated PoS (DPoS)',ch:'TRON, EOS, BNB Chain',d:{ru:'Держатели голосуют за делегатов-валидаторов. Высокая скорость, меньше децентрализации.',en:'Token holders vote for delegate validators. High speed, less decentralization.'}},
+    {t:'Proof of History (PoH)',ch:'Solana',d:{ru:'Криптографические "часы" создают временную последовательность событий. Ускоряет консенсус.',en:'Cryptographic "clock" creates event timeline. Speeds up consensus.'}},
+    {t:'BFT / Tendermint',ch:'Cosmos, TON, Algorand',d:{ru:'Byzantine Fault Tolerant — устойчив к неисправным и злонамеренным узлам. Мгновенная финальность.',en:'Byzantine Fault Tolerant — resistant to faulty and malicious nodes. Instant finality.'}},
+    {t:'Proof of Authority (PoA)',ch:'VeChain, Hedera',d:{ru:'Идентифицированные валидаторы с репутацией. Быстро, централизовано. Для корпоративных решений.',en:'Identified validators with reputation. Fast, centralized. For enterprise solutions.'}},
+    {t:'Avalanche Consensus',ch:'Avalanche',d:{ru:'Субвыборочное голосование: опрос случайных узлов, итеративная сходимость. Финальность < 2 сек.',en:'Sub-sampled voting: random node polling, iterative convergence. Finality < 2 sec.'}},
+    {t:'Hashgraph / DAG',ch:'Hedera, IOTA',d:{ru:'Directed Acyclic Graph: транзакции подтверждают друг друга без блоков. Высокая пропускная способность.',en:'Directed Acyclic Graph: transactions confirm each other without blocks. High throughput.'}},
+    {t:'NightShade (Sharding)',ch:'NEAR Protocol',d:{ru:'Шардинг разбивает состояние на части. NightShade динамически адаптирует количество шардов.',en:'Sharding splits network state into parts. NightShade dynamically adapts shard count.'}},
+    {t:'Mysticeti (DAG-BFT)',ch:'Sui',d:{ru:'Параллельная обработка независимых объектов без глобальной очерёдности. Максимальная скорость.',en:'Parallel processing of independent objects without global ordering. Maximum speed.'}},
+  ];
+  document.getElementById('protocols-content').innerHTML=`<div class="proto-grid">${protos.map(p=>`<div class="proto-card"><div class="proto-title">${p.t}</div><div class="proto-chains">⛓ ${p.ch}</div><div class="proto-desc">${p.d[lang]}</div></div>`).join('')}</div>`;
+}
+
+function renderLanguages(){
+  const ru=lang==='ru';
+  const langs=[
+    {n:'Solidity',y:2014,p:'Ethereum, BNB, Polygon, Avalanche',star:3,c:'#7c3aed',pct:90,d:{ru:'Основной язык EVM. JavaScript-подобный синтаксис. Огромное сообщество и библиотеки (OpenZeppelin).',en:'Primary EVM language. JavaScript-like syntax. Huge community and libraries (OpenZeppelin).'}},
+    {n:'Rust',y:2010,p:'Solana, NEAR, Polkadot',star:5,c:'#f59e0b',pct:65,d:{ru:'Максимальная производительность и безопасность. Крутая кривая обучения, но мощный для high-load.',en:'Maximum performance and safety. Steep learning curve but powerful for high-load contracts.'}},
+    {n:'Move',y:2019,p:'Sui, Aptos, Movement',star:3,c:'#00d4b5',pct:30,d:{ru:'От Facebook/Diem для безопасных активов. Ресурсо-ориентированная типизация. Растущая экосистема.',en:'From Facebook/Diem for safe assets. Resource-oriented typing. Growing ecosystem.'}},
+    {n:'Vyper',y:2017,p:'Ethereum (alt. Solidity)',star:3,c:'#00d4ff',pct:25,d:{ru:'Python-подобный язык для EVM. Аудируемый код. Curve Finance использует Vyper.',en:'Python-like EVM language. Auditable code. Curve Finance uses Vyper.'}},
+    {n:'FunC / Tact',y:2022,p:'TON',star:2,c:'#0088cc',pct:15,d:{ru:'Низкоуровневый язык для TON. Tact — высокоуровневая альтернатива. Быстро развивается.',en:'Low-level language for TON. Tact is a higher-level alternative. Growing fast.'}},
+    {n:'Ink! (Rust)',y:2020,p:'Polkadot, Substrate',star:4,c:'#e91e8c',pct:20,d:{ru:'DSL на Rust для Substrate/Polkadot. Вся мощь Rust для смарт-контрактов.',en:'Rust DSL for Substrate/Polkadot. Full power of Rust for smart contracts.'}},
+    {n:'Haskell / Plutus',y:2021,p:'Cardano',star:5,c:'#3b82f6',pct:10,d:{ru:'Формальная верификация контрактов. Математически доказуемая корректность. Сложен для изучения.',en:'Formal contract verification. Mathematically provable correctness. Hard to learn.'}},
+    {n:'Cadence',y:2020,p:'Flow',star:3,c:'#00ef8b',pct:12,d:{ru:'Ресурсо-ориентированный язык для Flow. Предотвращает потерю NFT через систему типов.',en:'Resource-oriented language for Flow. Prevents NFT loss via the type system.'}},
+    {n:'Go / CosmWasm',y:2019,p:'Cosmos, Terra',star:3,c:'#00c08b',pct:18,d:{ru:'CosmWasm — WASM-среда в экосистеме Cosmos. Пишется на Rust или Go.',en:'CosmWasm is WASM environment in Cosmos ecosystem. Written in Rust or Go.'}},
+    {n:'Michelson',y:2018,p:'Tezos',star:5,c:'#2c7df7',pct:5,d:{ru:'Стековый функциональный язык для Tezos. Формальная верификация через Coq. Пишут на SmartPy/LIGO.',en:'Stack-based functional language for Tezos. Formal verification via Coq. Most write SmartPy/LIGO.'}},
+  ];
+  document.getElementById('languages-content').innerHTML=`
+    <div class="det-sec" style="margin-bottom:16px;">
+      <h3>📊 ${ru?'Популярность':'Popularity'}</h3>
+      ${langs.slice(0,5).map(l=>`<div class="prog-wrap"><div class="prog-label"><span style="font-family:Space Mono,monospace;font-size:11px;">${l.n}</span><span style="font-size:10px;color:var(--text3)">${l.p.split(',')[0]}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${l.pct}%;background:${l.c}"></div></div></div>`).join('')}
+    </div>
+    <div class="proto-grid">${langs.map(l=>`<div class="proto-card" style="border-left:3px solid ${l.c}"><div class="proto-title" style="color:${l.c}">${l.n} <span style="font-size:10px;color:var(--accent4)">${'★'.repeat(l.star)}${'☆'.repeat(5-l.star)}</span></div><div class="proto-chains">⛓ ${l.p} · ${ru?'с':'since'} ${l.y}</div><div class="proto-desc">${l.d[lang]}</div></div>`).join('')}</div>`;
+}
+
+function submitChain(){
+  const name=document.getElementById('fn').value.trim();
+  const ticker=document.getElementById('ft').value.trim();
+  if(!name||!ticker){showNotif(lang==='ru'?'Заполните название и тикер':'Fill in name and ticker',false);return;}
+  const year=parseInt(document.getElementById('fy').value)||2024;
+  const tps=parseInt(document.getElementById('ftps').value.replace(/[^0-9]/g,''))||100;
+  const desc=document.getElementById('fdesc').value.trim();
+  const consensus=document.getElementById('fcons').value;
+  const ftype=document.getElementById('ftype').value;
+  const lang_=document.getElementById('flang').value||'Unknown';
+  const randColor='#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+  CHAINS.push({id:name.toLowerCase().replace(/\s+/g,'-'),name,ticker,emoji:'⬡',year,type:ftype.includes('1')?'l1':'l2',consensus,tps,lang:lang_,color:randColor,tags:[ftype.includes('1')?'l1':'l2'],desc:{ru:desc||name+' — новый блокчейн',en:desc||name+' — new blockchain'},finality:'?',contracts:'?',evm:false,full:{ru:desc||'Информация будет добавлена.',en:desc||'Info will be added.'}});
+  buildSidebar();
+  ['fn','ft','fy','ftps','fdesc','flang','fweb'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  showNotif((lang==='ru'?'✅ '+name+' добавлен!':'✅ '+name+' added!'),true);
+  setTimeout(()=>nav('chains'),1500);
+}
+
+function showNotif(msg,ok){const el=document.getElementById('notif');el.textContent=msg;el.style.borderColor=ok?'var(--accent3)':'var(--danger)';el.classList.add('show');setTimeout(()=>el.classList.remove('show'),3000);}
+
+window.onload=function(){setLang('ru');buildSidebar();};
+</script>
+</body>
+</html>
